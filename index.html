@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reserve-Trip | Strategy Hub</title>
+  <meta name="description" content="An interactive, embeddable strategy hub for Reserve-Trip covering growth, partnerships, operations, Project Nightingale, and live tracking." />
+
+  <!-- Tailwind & Chart.js CDNs (Netlify/Notion-embed friendly) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Inter font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --c-ink: #0f172a;      /* slate-900 */
+      --c-ink-2: #334155;    /* slate-700 */
+      --c-bg: #F7FFF7;       /* mint-cream */
+      --c-card: #ffffff;     /* white */
+      --c-primary: #FF6B6B;  /* coral */
+      --c-teal: #4ECDC4;     /* teal */
+      --c-sun: #FFE66D;      /* yellow */
+      --c-deep: #1A535C;     /* deep teal */
+    }
+    html, body { height: 100%; }
+    body { font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji', 'Segoe UI Emoji'; background: var(--c-bg); color: var(--c-ink); }
+    .card { background: var(--c-card); border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / .1), 0 2px 4px -2px rgb(0 0 0 / .1); transition: transform .25s ease, box-shadow .25s ease; }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 12px 20px -6px rgb(0 0 0 / .15), 0 6px 12px -6px rgb(0 0 0 / .10); }
+    .nav-link.active { color: var(--c-primary); background: #ff6b6b1a; border-left-color: var(--c-primary); }
+    .content-section { display: none; animation: fadeIn .35s ease; }
+    @keyframes fadeIn { from{opacity:.0; transform: translateY(6px);} to{opacity:1; transform: translateY(0);} }
+
+    /* Timeline */
+    .timeline-item { position: relative; padding-bottom: 1.5rem; padding-left: 2.25rem; }
+    .timeline-item:last-child{ padding-bottom: 0; }
+    .timeline-item::before { content: ""; position: absolute; left: .5rem; top: .35rem; width: 3px; height: 100%; background: var(--c-sun); }
+    .timeline-item .dot { position: absolute; left: -.125rem; top: .25rem; height: 1rem; width: 1rem; border-radius: 9999px; background: var(--c-teal); border: 3px solid #fff; }
+
+    /* Gantt */
+    .gantt-bar { position: absolute; height: 24px; border-radius: 6px; top: 50%; transform: translateY(-50%); opacity: .95; display: flex; align-items: center; padding: 0 10px; font-size: .75rem; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gantt-goal1{ background: var(--c-primary); }
+    .gantt-goal2{ background: var(--c-teal); }
+    .gantt-goal3{ background: var(--c-sun); color: var(--c-deep); }
+
+    /* Notion embed normalization */
+    .embed-slim header { position: static !important; }
+    .embed-slim .app-shell { padding-top: 0 !important; }
+
+    /* Print */
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-rose-100 selection:text-rose-900">
+  <!-- Skip link for a11y -->
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 bg-white rounded px-3 py-2 shadow">Skip to content</a>
+
+  <!-- Shell -->
+  <div class="app-shell min-h-screen flex">
+    <!-- Sidebar -->
+    <aside class="no-print hidden lg:flex lg:flex-col w-72 shrink-0 border-r border-slate-200 bg-white/90 backdrop-blur">
+      <div class="px-4 h-16 flex items-center gap-2 justify-between border-b">
+        <div class="flex items-center gap-2">
+          <svg class="w-7 h-7" style="color: var(--c-primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+          <div class="leading-tight">
+            <div class="font-extrabold text-slate-800">Strategic Dashboard</div>
+            <div class="text-xs text-slate-500">Reserve-Trip</div>
+          </div>
+        </div>
+        <!-- Admin badge (desktop) -->
+        <div id="adminBadgeDesktop" class="hidden text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200"></div>
+      </div>
+      <nav class="p-2 space-y-2 overflow-y-auto">
+        <div class="text-xs uppercase tracking-wider text-slate-400 px-2">Overview</div>
+        <a data-route="#home" class="nav-link group flex items-center gap-3 px-3 py-2 rounded-md border-l-4 border-transparent hover:bg-slate-50 cursor-pointer">
+          <span class="i">🏠</span><span class="font-medium">Home</span>
+        </a>
+        <a data-route="#strategy" class="nav-link group flex items-center gap-3 px-3 py-2 rounded-md border-l-4 border-transparent hover:bg-slate-50 cursor-pointer"><span>📈</span><span class="font-medium">Growth Strategy</span></a>
+        <a data-route="#partnerships" class="nav-link group flex items-center gap-3 px-3 py-2 rounded-md border-l-4 border-transparent hover:bg-slate-50 cursor-pointer"><span>🤝</span><span class="font-medium">Partnerships</span></a>
+        <a data-route="#operations" class="nav-link group flex items-center gap-3 px-3 py-2 rounded-md border-l-4 border-transparent hover:bg-slate-50 cursor-pointer"><span>⚙️</span><span class="font-medium">Operations</span></a>
+        <a data-route="#nightingale" class="nav-link group flex items-center gap-3 px-3 py-2 rounded-md border-l-4 border-transparent hover:bg-slate-50 cursor-pointer"><span>🕊️</span><span class="font-medium">Project Nightingale</span></a>
+        <a data-route="#tracker" class="nav-link group flex items-center gap-3 px-3 py-2 rounded-md border-l-4 border-transparent hover:bg-slate-50 cursor-pointer"><span>📊</span><span class="font-medium">Strategy Tracker</span></a>
+
+        <div class="text-xs uppercase tracking-wider text-slate-400 px-2 pt-4">Libraries</div>
+        <a data-route="#finance" class="nav-link group flex items-center gap-3 px-3 py-2 rounded-md border-l-4 border-transparent hover:bg-slate-50 cursor-pointer"><span>💸</span><span class="font-medium">Finance & Credit</span></a>
+        <a data-route="#playbooks" class="nav-link group flex items-center gap-3 px-3 py-2 rounded-md border-l-4 border-transparent hover:bg-slate-50 cursor-pointer"><span>🧭</span><span class="font-medium">Sales Playbooks</span></a>
+        <a data-route="#intel" class="nav-link group flex items-center gap-3 px-3 py-2 rounded-md border-l-4 border-transparent hover:bg-slate-50 cursor-pointer"><span>🕵🏽‍♂️</span><span class="font-medium">Competitor Intel</span></a>
+        <a data-route="#sop" class="nav-link group flex items-center gap-3 px-3 py-2 rounded-md border-l-4 border-transparent hover:bg-slate-50 cursor-pointer"><span>📚</span><span class="font-medium">SOP Library</span></a>
+        <a data-route="#about" class="nav-link group flex items-center gap-3 px-3 py-2 rounded-md border-l-4 border-transparent hover:bg-slate-50 cursor-pointer"><span>❔</span><span class="font-medium">Help & About</span></a>
+      </nav>
+      <div class="mt-auto p-3 border-t flex items-center justify-between">
+        <button id="themeToggle" class="text-sm px-3 py-2 rounded-md bg-slate-100 hover:bg-slate-200">Toggle Theme</button>
+        <button id="printBtn" class="text-sm px-3 py-2 rounded-md bg-rose-100 hover:bg-rose-200">Print</button>
+      </div>
+    </aside>
+
+    <!-- Main column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Topbar (mobile + search) -->
+      <header class="no-print sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-slate-200 lg:hidden">
+        <div class="flex items-center gap-2 p-3">
+          <button id="mobileOpen" class="p-2 rounded-md bg-slate-100">☰</button>
+          <div class="font-extrabold">Strategic Dashboard</div>
+          <div class="ml-auto"></div>
+          <button id="openSettings" class="p-2 rounded-md bg-slate-100" title="Settings">⚙️</button>
+          <!-- Admin badge (mobile) -->
+          <span id="adminBadgeMobile" class="hidden text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200"></span>
+        </div>
+      </header>
+
+      <!-- Drawer for mobile -->
+      <div id="drawer" class="no-print fixed inset-0 bg-black/30 hidden lg:hidden">
+        <div class="absolute inset-y-0 left-0 w-72 bg-white shadow-xl overflow-y-auto">
+          <div class="flex items-center gap-2 p-3 border-b">
+            <button id="mobileClose" class="p-2 rounded-md bg-slate-100">✕</button>
+            <div class="font-extrabold">Navigate</div>
+          </div>
+          <!-- Cloned nav gets injected here -->
+          <nav id="drawerNav" class="p-2"></nav>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <main id="main" class="max-w-screen-xl w-full mx-auto p-3 sm:p-6 lg:p-8 space-y-10">
+
+        <!-- HOME (kept, only re-layout) -->
+        <section id="home" class="content-section">
+          <div class="text-center py-10">
+            <h1 class="text-4xl md:text-6xl font-extrabold tracking-tight text-slate-900">Reserve-Trip Central Strategy Hub</h1>
+            <p class="mt-4 text-lg text-slate-600 max-w-3xl mx-auto">An integrated view of our strategic plans, partnerships, operational procedures, and key projects. This dashboard consolidates all critical documentation into one interactive platform.</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <a data-route="#strategy" class="card p-6 cursor-pointer focus:outline-none focus:ring-2 focus:ring-rose-300">
+              <h3 class="font-bold text-xl text-slate-800">Growth Strategy</h3>
+              <p class="mt-2 text-slate-600">Explore our 12-month growth and distribution plans, week-by-week action items, and project timelines designed to accelerate our market presence.</p>
+            </a>
+            <a data-route="#partnerships" class="card p-6 cursor-pointer">
+              <h3 class="font-bold text-xl text-slate-800">Partnerships</h3>
+              <p class="mt-2 text-slate-600">Review our tailored value propositions for hotels, IATA, and Non-IATA agencies, along with partnership agreements and credit provider assessments.</p>
+            </a>
+            <a data-route="#operations" class="card p-6 cursor-pointer">
+              <h3 class="font-bold text-xl text-slate-800">Operations</h3>
+              <p class="mt-2 text-slate-600">Understand our internal processes, including the strategic focus for the Head of Category Growth & Sales and our platform's SOPs.</p>
+            </a>
+            <a data-route="#nightingale" class="card p-6 md:col-span-2 lg:col-span-3 cursor-pointer">
+              <h3 class="font-bold text-xl text-slate-800">Project Nightingale & Strategy Tracker</h3>
+              <p class="mt-2 text-slate-600">Dive into CRSK consortia strategy and monitor real-time progress against objectives with the interactive tracker.</p>
+            </a>
+          </div>
+        </section>
+
+        <!-- STRATEGY -->
+        <section id="strategy" class="content-section">
+          <h2 class="text-3xl font-bold text-center mb-10" style="color: var(--c-primary);">Growth & Distribution Strategy</h2>
+
+          <div class="card p-6 md:p-8 mb-8">
+            <h3 class="text-2xl font-bold text-center mb-6" style="color: var(--c-deep);">Key Focus Areas from Recent Discussions</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div class="p-4 bg-slate-50 rounded-lg border-l-4" style="border-color: var(--c-teal);">
+                <h4 class="font-semibold text-lg">Core Platform & Functionality</h4>
+                <p class="text-sm text-slate-600 mt-1">Enhancements to ticketing, booking, quotations, search, payments, and ancillary services.</p>
+              </div>
+              <div class="p-4 bg-slate-50 rounded-lg border-l-4" style="border-color: var(--c-sun);">
+                <h4 class="font-semibold text-lg">Supporting Systems & Processes</h4>
+                <p class="text-sm text-slate-600 mt-1">Optimizing agent verification, project management, reporting, and data management.</p>
+              </div>
+              <div class="p-4 bg-slate-50 rounded-lg border-l-4" style="border-color: var(--c-primary);">
+                <h4 class="font-semibold text-lg">Strategic & Business Projects</h4>
+                <p class="text-sm text-slate-600 mt-1">Driving marketing strategy, sports sponsorships, and the sub-agent system.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card p-6 md:p-8 mb-8">
+            <div class="flex items-center justify-between mb-4 gap-3">
+              <h3 class="text-2xl font-bold" style="color: var(--c-deep);">12-Month Project Timelines (Gantt View)</h3>
+              <div class="text-sm flex items-center gap-2"><label>Zoom</label><input id="ganttZoom" type="range" min="0.7" max="1.5" step="0.05" value="1" /></div>
+            </div>
+            <div class="overflow-x-auto">
+              <div id="ganttRoot" class="relative" style="min-width: 1000px; height: 440px;">
+                <div class="grid grid-cols-13 h-10 items-center border-b border-slate-200">
+                  <div class="font-semibold text-sm px-2">Task / Goal</div>
+                  <div class="text-center text-xs font-medium text-slate-500">M1</div><div class="text-center text-xs font-medium text-slate-500">M2</div><div class="text-center text-xs font-medium text-slate-500">M3</div><div class="text-center text-xs font-medium text-slate-500">M4</div><div class="text-center text-xs font-medium text-slate-500">M5</div><div class="text-center text-xs font-medium text-slate-500">M6</div><div class="text-center text-xs font-medium text-slate-500">M7</div><div class="text-center text-xs font-medium text-slate-500">M8</div><div class="text-center text-xs font-medium text-slate-500">M9</div><div class="text-center text-xs font-medium text-slate-500">M10</div><div class="text-center text-xs font-medium text-slate-500">M11</div><div class="text-center text-xs font-medium text-slate-500">M12</div>
+                </div>
+                <div class="absolute top-10 left-0 right-0 grid grid-cols-13" style="grid-template-rows: repeat(9, 40px);">
+                  <div class="px-2 text-sm border-r border-slate-200 row-span-9 grid grid-rows-9">
+                    <span class="truncate pt-2">G1: Identify & Prioritize Hotels</span>
+                    <span class="truncate pt-2">G1: Build Relationships & VP</span>
+                    <span class="truncate pt-2">G1: Negotiation & Contracting</span>
+                    <span class="truncate pt-2">G2: Refine VP & Target</span>
+                    <span class="truncate pt-2">G2: Targeted Acquisition</span>
+                    <span class="truncate pt-2">G2: Enhance Platform & Support</span>
+                    <span class="truncate pt-2">G3: Define IATA VP</span>
+                    <span class="truncate pt-2">G3: Pilot Partnerships</span>
+                    <span class="truncate pt-2">G3: Scale & Formalize</span>
+                  </div>
+                  <div class="col-start-2 col-span-12 relative row-span-9 grid grid-rows-9" id="ganttBars"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PARTNERSHIPS -->
+        <section id="partnerships" class="content-section">
+          <h2 class="text-3xl font-bold text-center mb-10" style="color: var(--c-primary);">Partnerships & Value Propositions</h2>
+
+          <div class="card p-6 md:p-8 mb-8">
+            <h3 class="text-2xl font-bold text-center mb-6" style="color: var(--c-deep);">Tailored Value Propositions for Key Partners</h3>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div class="p-4 bg-slate-50 rounded-lg border-t-4" style="border-color: var(--c-teal);">
+                <h4 class="font-semibold text-lg">Hotel Chains</h4>
+                <p class="text-sm text-slate-600 mt-1">Controlled B2B distribution and enhanced direct sales to reduce OTA dependency and boost profitability.</p>
+              </div>
+              <div class="p-4 bg-slate-50 rounded-lg border-t-4" style="border-color: var(--c-sun);">
+                <h4 class="font-semibold text-lg">IATA TMCs</h4>
+                <p class="text-sm text-slate-600 mt-1">Master NDC, consolidate content, and drive efficiency to future-proof operations and enhance client value.</p>
+              </div>
+              <div class="p-4 bg-slate-50 rounded-lg border-t-4" style="border-color: var(--c-primary);">
+                <h4 class="font-semibold text-lg">Non-IATA Subagencies</h4>
+                <p class="text-sm text-slate-600 mt-1">Access global inventory, boost profits, and simplify operations to compete effectively without IATA/GDS complexities.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card p-6 md:p-8 mb-8">
+            <h3 class="text-2xl font-bold text-center mb-2" style="color: var(--c-deep);">Illustrative Interest Rates for Business Loans</h3>
+            <p class="text-center text-slate-600 max-w-2xl mx-auto mb-4">Comparison of typical annual interest rate ranges from various financial institutions in Kenya and Uganda.</p>
+            <div class="flex items-center justify-center gap-3 text-sm mb-4">
+              <button id="editRates" class="px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200">Edit Data</button>
+              <button id="resetRates" class="px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200">Reset</button>
+            </div>
+            <div class="relative h-96 w-full max-w-3xl mx-auto">
+              <canvas id="interestRatesChart" aria-label="Interest rates chart" role="img"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- OPERATIONS -->
+        <section id="operations" class="content-section">
+          <h2 class="text-3xl font-bold text-center mb-10" style="color: var(--c-primary);">Internal Operations & Procedures</h2>
+
+          <div class="card p-6 md:p-8 mb-8">
+            <h3 class="text-2xl font-bold text-center mb-6" style="color: var(--c-deep);">Head of Category Growth & Sales: Key Responsibilities</h3>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4 text-center">
+              <div class="bg-slate-50 p-3 rounded-lg"><p class="font-semibold">Strategic Leadership</p></div>
+              <div class="bg-slate-50 p-3 rounded-lg"><p class="font-semibold">Market Analysis</p></div>
+              <div class="bg-slate-50 p-3 rounded-lg"><p class="font-semibold">Product Optimization</p></div>
+              <div class="bg-slate-50 p-3 rounded-lg"><p class="font-semibold">Sales & Partnerships</p></div>
+              <div class="bg-slate-50 p-3 rounded-lg"><p class="font-semibold">Performance Monitoring</p></div>
+              <div class="bg-slate-50 p-3 rounded-lg"><p class="font-semibold">Team Leadership</p></div>
+            </div>
+          </div>
+
+          <div class="card p-6 md:p-8 mb-8">
+            <h3 class="text-2xl font-bold text-center mb-6" style="color: var(--c-deep);">Booking Tool SOPs (Standard Operating Procedures)</h3>
+            <p class="text-center text-slate-600 max-w-2xl mx-auto mb-6">High-level process flow for travel agents using the Rezza B2B online booking tool.</p>
+            <div class="flex flex-col md:flex-row items-center justify-center gap-4">
+              <div class="p-3 text-center bg-slate-100 rounded-md shadow-sm"><strong>1.</strong> Account Creation</div>
+              <div class="text-xl font-bold" style="color: var(--c-primary);">→</div>
+              <div class="p-3 text-center bg-slate-100 rounded-md shadow-sm"><strong>2.</strong> Booking Process</div>
+              <div class="text-xl font-bold" style="color: var(--c-primary);">→</div>
+              <div class="p-3 text-center bg-slate-100 rounded-md shadow-sm"><strong>3.</strong> Payment Process</div>
+              <div class="text-xl font-bold" style="color: var(--c-primary);">→</div>
+              <div class="p-3 text-center bg-slate-100 rounded-md shadow-sm"><strong>4.</strong> Issuing Tickets</div>
+              <div class="text-xl font-bold" style="color: var(--c-primary);">→</div>
+              <div class="p-3 text-center bg-slate-100 rounded-md shadow-sm"><strong>5.</strong> Manage/Cancel</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- NIGHTINGALE -->
+        <section id="nightingale" class="content-section">
+          <h2 class="text-3xl font-bold text-center mb-10" style="color: var(--c-primary);">Project Nightingale: CRSK Sponsorship Strategy</h2>
+
+          <div class="card p-6 md:p-8 mb-8">
+            <h3 class="text-2xl font-bold text-center mb-6" style="color: var(--c-deep);">Value Proposition Comparison</h3>
+            <p class="text-center text-slate-600 max-w-2xl mx-auto mb-6">Demonstrating our decisive advantage across key areas for Clinical Research Organisation (CRO) accounts.</p>
+            <div class="flex items-center justify-center gap-3 text-sm mb-4">
+              <button id="editVProp" class="px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200">Edit Data</button>
+              <button id="resetVProp" class="px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200">Reset</button>
+            </div>
+            <div class="relative h-96 w-full max-w-3xl mx-auto">
+              <canvas id="valuePropChart" aria-label="Value proposition chart" role="img"></canvas>
+            </div>
+          </div>
+
+          <div class="card p-6 md:p-8 mb-8">
+            <h3 class="text-2xl font-bold text-center mb-6" style="color: var(--c-deep);">Lobbying & Execution Plan</h3>
+            <div class="max-w-md mx-auto">
+              <div class="timeline-item"><div class="dot"></div><h4 class="font-bold">CRSK Gala Sponsorship</h4><p class="text-sm text-slate-600">Secure high-visibility sponsorship to establish presence.</p></div>
+              <div class="timeline-item"><div class="dot"></div><h4 class="font-bold">Targeted Executive Engagement</h4><p class="text-sm text-slate-600">Identify and engage key decision-makers from IQVIA, Thermo Fisher, and ICON.</p></div>
+              <div class="timeline-item"><div class="dot"></div><h4 class="font-bold">Value Proposition Showcase</h4><p class="text-sm text-slate-600">Present our unique Pan-African solution, highlighting technology and local support.</p></div>
+              <div class="timeline-item"><div class="dot"></div><h4 class="font-bold">Follow-up & Proposal</h4><p class="text-sm text-slate-600">Deliver tailored proposals addressing specific pain points of each CRO.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TRACKER -->
+        <section id="tracker" class="content-section">
+          <h2 class="text-3xl font-bold text-center mb-6" style="color: var(--c-primary);">Live Strategy Progress Tracker</h2>
+          <div id="tracker-content" class="space-y-6"></div>
+        </section>
+
+        <!-- Finance -->
+        <section id="finance" class="content-section">
+          <h2 class="text-3xl font-bold text-center mb-6" style="color: var(--c-primary);">Finance & Credit Library</h2>
+          <div class="card p-6">
+            <p class="text-slate-600 mb-4">Centralised reference for credit facilities, loan partners, and internal funding rules. This complements the Partnerships section without removing any prior information.</p>
+            <details class="mb-3" open>
+              <summary class="cursor-pointer font-semibold">Policy Notes</summary>
+              <ul class="list-disc ml-6 text-sm text-slate-700 mt-2">
+                <li>Define risk bands per counterparty with review cadence (quarterly).</li>
+                <li>Track DSCR (debt-service coverage ratio) and covenant thresholds.</li>
+                <li>Keep a red list of non-compliant credit providers.</li>
+              </ul>
+            </details>
+            <details>
+              <summary class="cursor-pointer font-semibold">Artifacts</summary>
+              <ul class="list-disc ml-6 text-sm text-slate-700 mt-2">
+                <li>Sample facility term sheet</li>
+                <li>KYC/KYB checklist</li>
+                <li>FX risk memo template</li>
+              </ul>
+            </details>
+          </div>
+        </section>
+
+        <!-- Playbooks -->
+        <section id="playbooks" class="content-section">
+          <h2 class="text-3xl font-bold text-center mb-6" style="color: var(--c-primary);">Sales Playbooks</h2>
+          <div class="card p-6">
+            <p class="text-slate-600">Role-based talk tracks, objection handling, and ROI calculators. Additive structure to your existing Operations and Partnerships content.</p>
+            <div class="grid sm:grid-cols-2 gap-4 mt-4">
+              <div class="p-4 bg-slate-50 rounded">
+                <h4 class="font-semibold">Hotels</h4>
+                <p class="text-sm">Contracting flow, distribution control narrative, and margin math.</p>
+              </div>
+              <div class="p-4 bg-slate-50 rounded">
+                <h4 class="font-semibold">IATA TMCs</h4>
+                <p class="text-sm">NDC unification pitch and productivity-per-agent benchmarks.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Competitor Intel -->
+        <section id="intel" class="content-section">
+          <h2 class="text-3xl font-bold text-center mb-6" style="color: var(--c-primary);">Competitor Intelligence</h2>
+          <div class="card p-6">
+            <p class="text-slate-600 mb-3">Central shelf for snapshots without altering the original Nightingale/Partnerships content.</p>
+            <ul class="list-disc ml-6 text-sm text-slate-700">
+              <li>XL Travel Group – tech stack & OBT coverage</li>
+              <li>Sure Travel – regional strength vs. enterprise asks</li>
+              <li>Club Travel – SME acquisition plays</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- SOP Library -->
+        <section id="sop" class="content-section">
+          <h2 class="text-3xl font-bold text-center mb-6" style="color: var(--c-primary);">SOP Library</h2>
+          <div class="card p-6">
+            <p class="text-slate-600">Repository for detailed procedures (this augments the high-level SOP flow retained in Operations).</p>
+            <div class="divide-y">
+              <details class="py-3" open>
+                <summary class="font-semibold cursor-pointer">Agent Onboarding</summary>
+                <p class="text-sm mt-2 text-slate-700">KYC, sandbox access, SLAs, and security training.</p>
+              </details>
+              <details class="py-3">
+                <summary class="font-semibold cursor-pointer">Dispute & Chargeback Handling</summary>
+                <p class="text-sm mt-2 text-slate-700">Timeline-based steps, evidence packs, and comms templates.</p>
+              </details>
+              <details class="py-3">
+                <summary class="font-semibold cursor-pointer">Incident Response (Platform)</summary>
+                <p class="text-sm mt-2 text-slate-700">Sev classification, paging, and post-mortem template.</p>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <!-- About -->
+        <section id="about" class="content-section">
+          <h2 class="text-3xl font-bold text-center mb-6" style="color: var(--c-primary);">Help & About</h2>
+          <div class="card p-6">
+            <p class="text-slate-700">This is a single-file, Netlify-ready site that can also be embedded inside Notion using an <em>Embed</em> block. All original content from your HTML has been preserved and reorganised. Use the <strong>Settings</strong> panel to update chart data and KPIs; values persist via <code>localStorage</code>.</p>
+            <ul class="list-disc ml-6 text-sm text-slate-700 mt-3">
+              <li>Hash-router for internal pages (<code>#home</code>, <code>#strategy</code>, ...).</li>
+              <li>Charts/editors: Partnerships interest-rates, Nightingale value-prop.</li>
+              <li>Tracker with editable KPI targets and progress.</li>
+              <li>Theme toggle and print-friendly layout.</li>
+              <li>Set <code>?embed=1</code> on the URL for Notion-friendly layout (non-sticky headers).</li>
+            </ul>
+          </div>
+        </section>
+
+        <footer class="text-center py-6 text-slate-500 text-sm">
+          <p>&copy; 2025 Reserve-Trip. All Rights Reserved. Consolidated Strategic Dashboard.</p>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <dialog id="settingsDlg" class="rounded-xl p-0 w-full max-w-2xl shadow-2xl">
+    <form method="dialog" class="max-h-[80vh] overflow-y-auto">
+      <div class="p-4 border-b flex items-center justify-between">
+        <h3 class="font-bold text-lg">Settings & Data Editor</h3>
+        <button class="px-3 py-1 rounded-md bg-slate-100">Close</button>
+      </div>
+      <div class="p-4 space-y-6">
+        <section>
+          <h4 class="font-semibold mb-2">Interest Rates (Kenya & Uganda)</h4>
+          <p class="text-xs text-slate-500 mb-2">Edit comma-separated values for <em>min</em> and <em>max</em> in the order of labels shown on the chart.</p>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <label class="text-sm">Min (%) <input id="ratesMin" class="mt-1 w-full border rounded px-3 py-2" /></label>
+            <label class="text-sm">Max (%) <input id="ratesMax" class="mt-1 w-full border rounded px-3 py-2" /></label>
+          </div>
+        </section>
+        <section>
+          <h4 class="font-semibold mb-2">Value Prop (Our Alliance vs Incumbents) 0–10</h4>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <label class="text-sm">Incumbents scores <input id="vpropInc" class="mt-1 w-full border rounded px-3 py-2" /></label>
+          </div>
+        </section>
+        <section>
+          <h4 class="font-semibold mb-2">KPI Targets</h4>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <label class="text-sm">Hotel Contracts target <input id="kpiHotelsT" class="mt-1 w-full border rounded px-3 py-2" type="number" /></label>
+            <label class="text-sm">Active Subagents target <input id="kpiSubsT" class="mt-1 w-full border rounded px-3 py-2" type="number" /></label>
+            <label class="text-sm">TTV target (USD) <input id="kpiTtvT" class="mt-1 w-full border rounded px-3 py-2" type="number" /></label>
+            <label class="text-sm">IATA Agencies target <input id="kpiIataT" class="mt-1 w-full border rounded px-3 py-2" type="number" /></label>
+          </div>
+        </section>
+        <section>
+          <h4 class="font-semibold mb-2">KPI Actuals</h4>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <label class="text-sm">Hotel Contracts actual <input id="kpiHotelsA" class="mt-1 w-full border rounded px-3 py-2" type="number" /></label>
+            <label class="text-sm">Active Subagents actual <input id="kpiSubsA" class="mt-1 w-full border rounded px-3 py-2" type="number" /></label>
+            <label class="text-sm">TTV actual (USD) <input id="kpiTtvA" class="mt-1 w-full border rounded px-3 py-2" type="number" /></label>
+            <label class="text-sm">IATA Agencies actual <input id="kpiIataA" class="mt-1 w-full border rounded px-3 py-2" type="number" /></label>
+          </div>
+        </section>
+      </div>
+      <div class="p-4 border-t bg-slate-50 flex items-center justify-end gap-2">
+        <button value="cancel" class="px-3 py-2 rounded bg-slate-200">Cancel</button>
+        <button id="saveSettings" class="px-3 py-2 rounded bg-rose-500 text-white">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module">
+    // ---------- Utilities & State ----------
+    const $ = (sel, p=document) => p.querySelector(sel);
+    const $$ = (sel, p=document) => Array.from(p.querySelectorAll(sel));
+
+    const DEFAULT = {
+      interestLabels: ['Commercial Banks (KE)','Microfinance (KE)','Digital Lenders (KE)','Commercial Banks (UG)','Fintech Lenders (UG)'],
+      interestMin: [9, 12, 18, 10, 16],
+      interestMax: [16, 28, 36, 20, 34],
+      vpropLabels: ['Technology','Local Support (KE/UG)','Cost Efficiency','Service Level','Reporting'],
+      vpropOur: [9, 9.5, 8, 9, 8.5],
+      vpropInc: [7, 6.5, 7.5, 7, 7],
+      kpis: { hotels: {t:40, a:0}, subs:{t:75, a:0}, ttv:{t:300000, a:0}, iata:{t:15, a:0} },
+      gantt: [
+        { r:1, left:0.00, w:0.25, label:'M1–M3', cls:'gantt-goal1' },
+        { r:2, left:0.0833, w:0.4167, label:'M2–M6', cls:'gantt-goal1' },
+        { r:3, left:0.25, w:0.50, label:'M4–M9', cls:'gantt-goal1' },
+        { r:4, left:0.00, w:0.25, label:'M1–M3', cls:'gantt-goal2' },
+        { r:5, left:0.0833, w:0.4167, label:'M2–M6', cls:'gantt-goal2' },
+        { r:6, left:0.25, w:0.50, label:'M4–M9', cls:'gantt-goal2' },
+        { r:7, left:0.00, w:0.25, label:'M1–M3', cls:'gantt-goal3' },
+        { r:8, left:0.25, w:0.50, label:'M4–M9', cls:'gantt-goal3' },
+        { r:9, left:0.50, w:0.50, label:'M7–M12', cls:'gantt-goal3' },
+      ]
+    };
+
+    const load = (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } };
+    const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+    let interestMin = load('rt_interestMin', DEFAULT.interestMin);
+    let interestMax = load('rt_interestMax', DEFAULT.interestMax);
+    let vpropInc   = load('rt_vpropInc',   DEFAULT.vpropInc);
+    let KPIS       = load('rt_kpis',       DEFAULT.kpis);
+
+    // ---------- Theme & Notion embed mode ----------
+    const params = new URLSearchParams(location.search);
+    const embed = params.get('embed') === '1';
+    if (embed) document.body.classList.add('embed-slim');
+
+    // Admin/tenant controls for badge & modes
+    const READONLY = params.get('readonly') === '1';
+    const TENANT = params.get('tenant') || 'default';
+    const TOKEN = params.get('token') || null;
+
+    $('#themeToggle')?.addEventListener('click', () => {
+      const dark = document.documentElement.classList.toggle('dark');
+      document.body.style.background = dark ? '#0b1220' : 'var(--c-bg)';
+      document.body.style.color = dark ? '#e2e8f0' : 'var(--c-ink)';
+    });
+
+    $('#printBtn')?.addEventListener('click', () => window.print());
+
+    // ---------- Mobile drawer ----------
+    const nav = document.querySelector('aside nav');
+    const drawerNav = $('#drawerNav');
+    if (nav && drawerNav) drawerNav.append(nav.cloneNode(true));
+    $('#mobileOpen')?.addEventListener('click', () => $('#drawer').classList.remove('hidden'));
+    $('#mobileClose')?.addEventListener('click', () => $('#drawer').classList.add('hidden'));
+    $('#drawer')?.addEventListener('click', (e) => { if (e.target === $('#drawer')) $('#drawer').classList.add('hidden'); });
+
+    // ---------- Router ----------
+    const sections = $$('.content-section');
+    const routeLinks = $$('[data-route]');
+
+    function showSection(hash){
+      sections.forEach(s=>s.style.display='none');
+      const target = $(hash) || $('#home');
+      if (target) target.style.display='block';
+      $$('.nav-link').forEach(a=>a.classList.remove('active'));
+      $$(`[data-route="${hash}"]`).forEach(a=>a.classList.add('active'));
+      // close drawer on navigation
+      $('#drawer')?.classList.add('hidden');
+    }
+
+    routeLinks.forEach(a=>a.addEventListener('click', (e)=>{ const h=a.getAttribute('data-route'); if(h){ e.preventDefault(); location.hash=h; showSection(h); }}));
+    window.addEventListener('hashchange', ()=> showSection(location.hash || '#home'));
+
+    // initial route
+    showSection(location.hash || '#home');
+
+    // ---------- Gantt ----------
+    function renderGantt(){
+      const root = $('#ganttBars');
+      if (!root) return;
+      root.innerHTML = '';
+      DEFAULT.gantt.forEach(bar=>{
+        const row = document.createElement('div');
+        row.className = 'relative h-full row-start-'+bar.r;
+        const el = document.createElement('div');
+        el.className = `gantt-bar ${bar.cls}`;
+        el.style.left = (bar.left * 100) + '%';
+        el.style.width = (bar.w * 100) + '%';
+        el.textContent = bar.label;
+        row.appendChild(el);
+        root.appendChild(row);
+      });
+    }
+
+    $('#ganttZoom')?.addEventListener('input', (e)=>{
+      const v = parseFloat(e.target.value);
+      $('#ganttRoot').style.transform = `scale(${v})`;
+      $('#ganttRoot').style.transformOrigin = 'left top';
+    });
+
+    // ---------- Charts ----------
+    let interestChart, vpropChart;
+
+    function initCharts(){
+      const interestEl = $('#interestRatesChart');
+      if (interestEl) {
+        interestChart?.destroy?.();
+        interestChart = new Chart(interestEl, {
+          type: 'bar',
+          data: {
+            labels: DEFAULT.interestLabels,
+            datasets: [
+              { label: 'Min Annual Interest Rate (%)', data: interestMin, backgroundColor: '#4ECDC4', borderColor:'#4ECDC4', borderWidth:1 },
+              { label: 'Max Annual Interest Rate (%)', data: interestMax, backgroundColor: '#FF6B6B', borderColor:'#FF6B6B', borderWidth:1 },
+            ]
+          },
+          options: { responsive:true, maintainAspectRatio:false, scales:{ y:{ beginAtZero:true, title:{ display:true, text:'Interest Rate (%)' }}}, plugins:{ legend:{ position:'top' }} }
+        });
+      }
+
+      const vpropEl = $('#valuePropChart');
+      if (vpropEl) {
+        vpropChart?.destroy?.();
+        vpropChart = new Chart(vpropEl, {
+          type: 'bar', indexAxis: 'y',
+          data: {
+            labels: DEFAULT.vpropLabels,
+            datasets: [
+              { label: 'Our Alliance', data: DEFAULT.vpropOur, backgroundColor:'#4ECDC4' },
+              { label: 'Incumbent SA TMCs', data: vpropInc, backgroundColor:'#FF6B6B' }
+            ]
+          },
+          options: { responsive:true, maintainAspectRatio:false, scales:{ x:{ beginAtZero:true, max:10, title:{ display:true, text:'Comparative Score' }}}, plugins:{ title:{ display:true, text:'Our Alliance vs. Incumbents' }, legend:{ position:'top' }}}
+        });
+      }
+    }
+
+    // Editable data UI
+    $('#editRates')?.addEventListener('click', ()=> openSettings('rates'));
+    $('#resetRates')?.addEventListener('click', ()=>{ interestMin = DEFAULT.interestMin.slice(); interestMax = DEFAULT.interestMax.slice(); save('rt_interestMin', interestMin); save('rt_interestMax', interestMax); initCharts(); });
+    $('#editVProp')?.addEventListener('click', ()=> openSettings('vprop'));
+    $('#resetVProp')?.addEventListener('click', ()=>{ vpropInc = DEFAULT.vpropInc.slice(); save('rt_vpropInc', vpropInc); initCharts(); });
+
+    // ---------- Tracker ----------
+    function renderTracker(){
+      const c = $('#tracker-content');
+      if (!c) return;
+      const fmt = (n)=> (typeof n==='number' ? n.toLocaleString() : n);
+      const tiles = [
+        { key:'hotels', label:'Hotel Contracts' },
+        { key:'subs', label:'Active Subagents' },
+        { key:'ttv', label:'TTV - B2B Portal', money:true },
+        { key:'iata', label:'IATA Agencies' },
+      ];
+
+      const kpiCards = tiles.map(t => {
+        const a = KPIS[t.key].a; const T = KPIS[t.key].t; const pct = Math.min(100, Math.round((a/T)*100 || 0));
+        const val = t.money ? `$${fmt(a)} / $${fmt(T)}` : `${fmt(a)} / ${fmt(T)}`;
+        return `
+          <div class="p-4 bg-slate-50 rounded-lg">
+            <p class="text-2xl font-bold">${val}</p>
+            <p class="text-sm text-slate-600">${t.label}</p>
+            <div class="mt-2 h-2 bg-slate-200 rounded"><div class="h-2 rounded" style="width:${pct}%; background: linear-gradient(90deg, var(--c-teal), var(--c-primary));"></div></div>
+          </div>`;
+      }).join('');
+
+      c.innerHTML = `
+        <div class="card p-6 mb-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-2xl font-bold">ATS Travel: 12-Month Growth Acceleration</h3>
+            <div class="text-sm flex items-center gap-2">
+              <button id="editKPIs" class="px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200">Edit</button>
+              <button id="resetKPIs" class="px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200">Reset</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-3">
+            ${kpiCards}
+          </div>
+        </div>
+      `;
+      $('#editKPIs')?.addEventListener('click', ()=> openSettings('kpi'));
+      $('#resetKPIs')?.addEventListener('click', ()=>{
+        KPIS = JSON.parse(JSON.stringify(DEFAULT.kpis));
+        save('rt_kpis', KPIS);
+        renderTracker();
+      });
+    }
+
+    // ---------- Settings modal ----------
+    function openSettings(tab){
+      const dlg = $('#settingsDlg');
+      $('#ratesMin').value = interestMin.join(', ');
+      $('#ratesMax').value = interestMax.join(', ');
+      $('#vpropInc').value = vpropInc.join(', ');
+      $('#kpiHotelsT').value = KPIS.hotels.t; $('#kpiSubsT').value = KPIS.subs.t; $('#kpiTtvT').value = KPIS.ttv.t; $('#kpiIataT').value = KPIS.iata.t;
+      $('#kpiHotelsA').value = KPIS.hotels.a; $('#kpiSubsA').value = KPIS.subs.a; $('#kpiTtvA').value = KPIS.ttv.a; $('#kpiIataA').value = KPIS.iata.a;
+      dlg.showModal();
+    }
+
+    $('#openSettings')?.addEventListener('click', ()=> openSettings());
+
+    $('#saveSettings')?.addEventListener('click', (e)=>{
+      e.preventDefault();
+      const dlg = $('#settingsDlg');
+      const parseNums = (s)=> s.split(',').map(x=>parseFloat(x.trim())).filter(v=>!Number.isNaN(v));
+
+      const _min = parseNums($('#ratesMin').value || '');
+      const _max = parseNums($('#ratesMax').value || '');
+      const _inc = parseNums($('#vpropInc').value || '');
+
+      if (_min.length) interestMin = _min;
+      if (_max.length) interestMax = _max;
+      if (_inc.length) vpropInc = _inc;
+
+      KPIS.hotels.t = parseInt($('#kpiHotelsT').value || KPIS.hotels.t, 10);
+      KPIS.subs.t   = parseInt($('#kpiSubsT').value   || KPIS.subs.t, 10);
+      KPIS.ttv.t    = parseInt($('#kpiTtvT').value    || KPIS.ttv.t, 10);
+      KPIS.iata.t   = parseInt($('#kpiIataT').value   || KPIS.iata.t, 10);
+
+      KPIS.hotels.a = parseInt($('#kpiHotelsA').value || KPIS.hotels.a, 10);
+      KPIS.subs.a   = parseInt($('#kpiSubsA').value   || KPIS.subs.a, 10);
+      KPIS.ttv.a    = parseInt($('#kpiTtvA').value    || KPIS.ttv.a, 10);
+      KPIS.iata.a   = parseInt($('#kpiIataA').value   || KPIS.iata.a, 10);
+
+      save('rt_interestMin', interestMin);
+      save('rt_interestMax', interestMax);
+      save('rt_vpropInc', vpropInc);
+      save('rt_kpis', KPIS);
+
+      initCharts(); renderTracker(); updateAdminBadge(); dlg.close();
+    });
+
+    // ---------- Admin Badge (Tenant + Write status) ----------
+    async function updateAdminBadge() {
+      const tenant = TENANT || 'default';
+      let write = false;
+      const hasToken = !!TOKEN;
+
+      // Only probe write if token present and not readonly
+      if (hasToken && !READONLY) {
+        try {
+          const resp = await fetch(`/api/state?tenant=${encodeURIComponent(tenant)}`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(TOKEN ? { 'Authorization': `Bearer ${TOKEN}` } : {})
+            },
+            body: JSON.stringify({ _probe: true, ts: Date.now() })
+          });
+          write = resp.ok;
+        } catch (_) { write = false; }
+      }
+
+      const label = `Tenant: ${tenant} • ${write ? 'Editor' : (hasToken ? 'Token Invalid' : 'Viewer')}`;
+      const elD = document.getElementById('adminBadgeDesktop');
+      const elM = document.getElementById('adminBadgeMobile');
+
+      // Show badge for editors (token present) or whenever not in strict readonly
+      const shouldShow = hasToken || !READONLY;
+      [elD, elM].forEach(el => {
+        if (!el) return;
+        el.textContent = label;
+        el.classList.toggle('hidden', !shouldShow);
+        el.style.backgroundColor = write ? '#dcfce7' : (hasToken ? '#fee2e2' : '#f1f5f9'); // green | red | slate
+        el.style.borderColor = write ? '#86efac' : (hasToken ? '#fecaca' : '#e2e8f0');
+        el.style.color = '#0f172a';
+      });
+    }
+
+    // ---------- Boot ----------
+    function init(){
+      renderGantt();
+      initCharts();
+      renderTracker();
+      updateAdminBadge();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
